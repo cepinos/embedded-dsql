@@ -141,6 +141,8 @@ func Start(ctx context.Context, opts Options) (*DB, error) {
 			Database(database).
 			Username(backendUser).
 			Password(backendPassword).
+			Locale("C").
+			Encoding("UTF8").
 			CachePath(cacheDir).
 			BinariesPath(binDir).
 			RuntimePath(layout.runtime()).

@@ -430,3 +430,21 @@ func TestParallelInstances(t *testing.T) {
 		require.NoError(t, err)
 	}
 }
+
+func TestStartUsesUTF8WhateverTheLocale(t *testing.T) {
+	t.Setenv("LC_ALL", "C")
+	t.Setenv("LANG", "")
+	ctx := testCtx(t)
+	db, err := Start(ctx, Options{})
+	require.NoError(t, err)
+	t.Cleanup(func() { require.NoError(t, db.Stop()) })
+
+	conn := connect(t, db.DSN())
+	var encoding, collation, folded string
+	require.NoError(t, conn.QueryRow(ctx, `SELECT current_setting('server_encoding'), datcollate,
+		translate('JOSÉ ÑANDÚ', 'ÉÑÚ', 'ENU') FROM pg_database WHERE datname = current_database()`).
+		Scan(&encoding, &collation, &folded))
+	require.Equal(t, "UTF8", encoding)
+	require.Equal(t, "C", collation)
+	require.Equal(t, "JOSE NANDU", folded)
+}
